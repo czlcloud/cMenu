@@ -19,5 +19,6 @@
         <string>$(PRODUCT_MODULE_NAME).FinderSyncExtension</string>
     </dict>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>LSUIElement</key><true/>
 </dict>
 </plist>

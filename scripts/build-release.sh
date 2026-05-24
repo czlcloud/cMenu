@@ -30,6 +30,8 @@ cat > "$ENT_EXT" << 'ENTITLEMENT'
 <string>X5PXM3NZR6</string>
 <key>com.apple.security.app-sandbox</key><true/>
 <key>com.apple.security.files.user-selected.read-write</key><true/>
+<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+<array><string>/</string></array>
 </dict></plist>
 ENTITLEMENT
 ENT_APP="Sources/$APP_NAME/App/ContextMenu.entitlements"
@@ -75,7 +77,7 @@ PLIST
 echo -n 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
 
 # Icon
-cp Sources/$APP_NAME/Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
+cp Sources/$APP_NAME/App/AppIcon.icns "$APP_BUNDLE/Contents/Resources/" 2>/dev/null || true
 
 # Extension (with provisioning profile)
 cp -R "$EXT_SRC" "$APP_BUNDLE/Contents/PlugIns/"

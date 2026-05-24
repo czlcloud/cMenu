@@ -15,7 +15,6 @@
 		464B2190C795B6651EE22EFB /* ServiceError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88083B9E3BF4322326C37BB7 /* ServiceError.swift */; };
 		53629B36C19589A0AC75AFE3 /* ServiceWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A73DF1538461DA492CC349 /* ServiceWriter.swift */; };
 		554A07AD7A5CA04F3BE1A7AE /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6C32242E1D4014F57BEB9B /* MainWindow.swift */; };
-		55E7D023579CD3298797593C /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = BEECBFB6BDDEB3A967B33F73 /* AppIcon.icns */; };
 		672CCC1C8C59EA51DD7BB128 /* Python.py in Resources */ = {isa = PBXBuildFile; fileRef = 5DAD0086341C617067CBC69F /* Python.py */; };
 		6C6077E4CA2EEE9E05CB4C7B /* ServiceScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46A82F80D911F65E26AAABDE /* ServiceScanner.swift */; };
 		6C8CFC53AFC1BF3CE04C31B0 /* ServiceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 459DD49693D398B63237FD0D /* ServiceManager.swift */; };
@@ -47,7 +46,6 @@
 		A57FE539BC091FAE740DBE88 /* ContextMenuFinderSync.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ContextMenuFinderSync.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACA6CD3DF7AA9FE97FED5D06 /* HTML.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = HTML.html; sourceTree = "<group>"; };
 		AEC82109686F2C99B2C3F66B /* ServiceItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceItem.swift; sourceTree = "<group>"; };
-		BEECBFB6BDDEB3A967B33F73 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		D96131D4238CE69F99F68E6F /* ContextMenu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ContextMenu.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DE21DFF90555ED7CAD8323C8 /* FinderSync.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FinderSync.entitlements; sourceTree = "<group>"; };
 		DF6C32242E1D4014F57BEB9B /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
@@ -69,7 +67,6 @@
 		15B9936D15F9DFC96E090DB3 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				BEECBFB6BDDEB3A967B33F73 /* AppIcon.icns */,
 				ACA6CD3DF7AA9FE97FED5D06 /* HTML.html */,
 				46AAF1DC901BE592FC2B164B /* JSON.json */,
 				2938777699B83210A9510CCC /* Plain Text.txt */,
@@ -261,7 +258,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				B44600BF7514E27A716A637D /* AppIcon.icns in Resources */,
-				55E7D023579CD3298797593C /* AppIcon.icns in Resources */,
 				6F475C62AFAEA1ADAD3BE137 /* HTML.html in Resources */,
 				45767F9238E877D10D69598F /* JSON.json in Resources */,
 				BE42AB7DBB609AA5112FB8AE /* Plain Text.txt in Resources */,

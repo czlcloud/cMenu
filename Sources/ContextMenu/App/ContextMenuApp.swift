@@ -19,11 +19,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let pluginsDir = Bundle.main.builtInPlugInsURL else { return }
         let extURL = pluginsDir.appendingPathComponent("ContextMenuFinderSync.appex")
         guard FileManager.default.fileExists(atPath: extURL.path) else { return }
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
-        task.arguments = ["-a", extURL.path]
-        try? task.run()
-        task.waitUntilExit()
+
+        // Register
+        let add = Process()
+        add.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
+        add.arguments = ["-a", extURL.path]
+        try? add.run()
+        add.waitUntilExit()
+
+        // Enable
+        let enable = Process()
+        enable.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
+        enable.arguments = ["-e", "use", "-i", "com.contextmenu.app.findersync"]
+        try? enable.run()
+        enable.waitUntilExit()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

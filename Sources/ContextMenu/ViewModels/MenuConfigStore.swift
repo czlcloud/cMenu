@@ -122,6 +122,9 @@ final class MenuConfigStore: ObservableObject {
     func toggleNewFile(_ item: NewFileItem) {
         if let i = newFiles.firstIndex(where: { $0.id == item.id }) { newFiles[i].isEnabled.toggle(); saveMenuConfig() }
     }
+    func moveNewFiles(from source: IndexSet, to destination: Int) {
+        newFiles.move(fromOffsets: source, toOffset: destination); saveMenuConfig()
+    }
 
     // MARK: - Send To CRUD
 
@@ -133,6 +136,9 @@ final class MenuConfigStore: ObservableObject {
     func toggleSendTo(_ item: SendToItem) {
         if let i = sendToItems.firstIndex(where: { $0.id == item.id }) { sendToItems[i].isEnabled.toggle(); saveMenuConfig() }
     }
+    func moveSendTo(from source: IndexSet, to destination: Int) {
+        sendToItems.move(fromOffsets: source, toOffset: destination); saveMenuConfig()
+    }
 
     // MARK: - Favorite CRUD
 
@@ -143,6 +149,9 @@ final class MenuConfigStore: ObservableObject {
     func deleteFavorite(_ item: FavoriteItem) { favorites.removeAll { $0.id == item.id }; saveMenuConfig() }
     func toggleFavorite(_ item: FavoriteItem) {
         if let i = favorites.firstIndex(where: { $0.id == item.id }) { favorites[i].isEnabled.toggle(); saveMenuConfig() }
+    }
+    func moveFavorites(from source: IndexSet, to destination: Int) {
+        favorites.move(fromOffsets: source, toOffset: destination); saveMenuConfig()
     }
 
     // MARK: - Quick Action CRUD
@@ -167,6 +176,9 @@ final class MenuConfigStore: ObservableObject {
 
     func toggleQuickAction(_ item: ServiceItem) {
         do { try quickActionWriter.toggle(item); quickActions = quickActionScanner.scanAll() } catch { }
+    }
+    func moveQuickActions(from source: IndexSet, to destination: Int) {
+        quickActions.move(fromOffsets: source, toOffset: destination)
     }
 
     // MARK: - Context Menu CRUD
@@ -197,6 +209,9 @@ final class MenuConfigStore: ObservableObject {
             contextItems[i].isEnabled.toggle()
             saveMenuConfig()
         }
+    }
+    func moveContextItems(from source: IndexSet, to destination: Int) {
+        contextItems.move(fromOffsets: source, toOffset: destination); saveMenuConfig()
     }
 }
 

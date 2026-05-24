@@ -5,13 +5,17 @@ final class FinderSyncExtension: FIFinderSync {
 
     override init() {
         super.init()
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = URL(fileURLWithPath: realHome())
+        let dataDir = URL(fileURLWithPath: NSHomeDirectory())
         FIFinderSyncController.default().directoryURLs = [
+            dataDir,
             home,
             home.appendingPathComponent("Desktop"),
             home.appendingPathComponent("Documents"),
             home.appendingPathComponent("Downloads"),
-            URL(fileURLWithPath: "/"),
+            home.appendingPathComponent("Movies"),
+            home.appendingPathComponent("Music"),
+            home.appendingPathComponent("Pictures"),
         ]
     }
 
@@ -35,7 +39,9 @@ final class FinderSyncExtension: FIFinderSync {
             guard let name = item["name"] as? String else { continue }
             let fts = item["fileTypes"] as? [String] ?? []
             if !fts.isEmpty, !fts.contains("public.item"), !hasMatch(selected, types: fts) { continue }
-            menu.addItem(NSMenuItem(title: name, action: #selector(runItem(_:)), keyEquivalent: ""))
+            let mi = NSMenuItem(title: name, action: #selector(runItem(_:)), keyEquivalent: "")
+            mi.target = self
+            menu.addItem(mi)
         }
 
         // Favorites
@@ -45,14 +51,18 @@ final class FinderSyncExtension: FIFinderSync {
         if !primary.isEmpty {
             for f in primary {
                 guard let name = f["name"] as? String else { continue }
-                menu.addItem(NSMenuItem(title: name, action: #selector(runFavorite(_:)), keyEquivalent: ""))
+                let mi = NSMenuItem(title: name, action: #selector(runFavorite(_:)), keyEquivalent: "")
+                mi.target = self
+                menu.addItem(mi)
             }
         }
         if !subFavs.isEmpty {
             let sm = NSMenu(title: "Favorites")
             for f in subFavs {
                 guard let name = f["name"] as? String else { continue }
-                sm.addItem(NSMenuItem(title: name, action: #selector(runFavorite(_:)), keyEquivalent: ""))
+                let mi = NSMenuItem(title: name, action: #selector(runFavorite(_:)), keyEquivalent: "")
+                mi.target = self
+                sm.addItem(mi)
             }
             let mi = NSMenuItem(title: "Favorites", action: nil, keyEquivalent: ""); mi.submenu = sm
             menu.addItem(mi)
@@ -65,7 +75,9 @@ final class FinderSyncExtension: FIFinderSync {
             let sm = NSMenu(title: "New File")
             for nf in activeNF {
                 guard let nm = nf["name"] as? String, let ext = nf["fileExtension"] as? String else { continue }
-                sm.addItem(NSMenuItem(title: "\(nm).\(ext)", action: #selector(runNewFile(_:)), keyEquivalent: ""))
+                let mi = NSMenuItem(title: "\(nm).\(ext)", action: #selector(runNewFile(_:)), keyEquivalent: "")
+                mi.target = self
+                sm.addItem(mi)
             }
             let mi = NSMenuItem(title: "New File", action: nil, keyEquivalent: ""); mi.submenu = sm
             menu.addItem(mi)
@@ -79,7 +91,9 @@ final class FinderSyncExtension: FIFinderSync {
             for st in activeST {
                 guard let nm = st["name"] as? String else { continue }
                 let isMove = (st["action"] as? String) == "move"
-                sm.addItem(NSMenuItem(title: "\(isMove ? "Move to" : "Copy to") \(nm)", action: #selector(runSendTo(_:)), keyEquivalent: ""))
+                let mi = NSMenuItem(title: "\(isMove ? "Move to" : "Copy to") \(nm)", action: #selector(runSendTo(_:)), keyEquivalent: "")
+                mi.target = self
+                sm.addItem(mi)
             }
             let mi = NSMenuItem(title: "Send To", action: nil, keyEquivalent: ""); mi.submenu = sm
             menu.addItem(mi)
@@ -105,7 +119,7 @@ final class FinderSyncExtension: FIFinderSync {
         else { return }
         let content = nf["templateContent"] as? String ?? ""
         let destDir = FIFinderSyncController.default().targetedURL()?.path
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop").path
+            ?? realHome() + "/Desktop"
         let script = "cat > \"\(destDir)/\(nm).\(ext)\" << 'EOF'\n\(content)\nEOF"
         submit(script)
     }
@@ -118,7 +132,7 @@ final class FinderSyncExtension: FIFinderSync {
         guard let st = sts.first(where: { ($0["name"] as? String) == name }),
               let targetPath = st["targetPath"] as? String else { return }
         let files = FIFinderSyncController.default().selectedItemURLs() ?? []
-        let dest = targetPath.replacingOccurrences(of: "~", with: FileManager.default.homeDirectoryForCurrentUser.path)
+        let dest = targetPath.replacingOccurrences(of: "~", with: realHome())
         let paths = files.map { "\"\($0.path)\"" }.joined(separator: " ")
         let script = "\(isMove ? "mv" : "cp -R") \(paths) \"\(dest)/\""
         submit(script)
@@ -132,12 +146,12 @@ final class FinderSyncExtension: FIFinderSync {
         var script = ""
         switch actionType {
         case "newFolder":
-            let dest = files.first?.deletingLastPathComponent().path ?? NSHomeDirectory() + "/Desktop"
+            let dest = files.first?.deletingLastPathComponent().path ?? realHome() + "/Desktop"
             script = "mkdir -p \"\(dest)/New Folder\""
         case "copyPath":
             script = "echo '\(files.map { $0.path }.joined(separator: "\n"))' | pbcopy"
         case "terminalHere":
-            let dest = files.first?.deletingLastPathComponent().path ?? files.first?.path ?? NSHomeDirectory()
+            let dest = files.first?.deletingLastPathComponent().path ?? files.first?.path ?? realHome()
             script = "open -a Terminal \"\(dest)\""
         case "openApp":
             let target = fav["actionTarget"] as? String ?? ""

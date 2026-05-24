@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Main Window
 
@@ -42,7 +43,7 @@ struct MainWindow: View {
 
 struct ListRow: View {
     let name: String; let subtitle: String; let isEnabled: Bool
-    let isBuiltin: Bool; let isSelected: Bool
+    let isSelected: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -52,11 +53,30 @@ struct ListRow: View {
                 Text(subtitle).font(.system(size: 10)).foregroundColor(.secondary).lineLimit(1)
             }
             Spacer()
-            if isBuiltin { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundColor(.secondary.opacity(0.5)) }
         }
         .padding(.vertical, 3).padding(.horizontal, 8)
         .background(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
         .opacity(isEnabled ? 1.0 : 0.5)
+    }
+}
+
+// MARK: - Drag Reorder Delegate
+
+struct DragDropDelegate<Item: Identifiable>: DropDelegate where Item.ID == UUID {
+    let item: Item
+    let items: [Item]
+    @Binding var dragged: Item?
+    let onMove: (IndexSet, Int) -> Void
+
+    func dropUpdated(info: DropInfo) -> DropProposal { DropProposal(operation: .move) }
+    func performDrop(info: DropInfo) -> Bool { dragged = nil; return true }
+
+    func dropEntered(info: DropInfo) {
+        guard let dragged, dragged.id != item.id else { return }
+        guard let fromIdx = items.firstIndex(where: { $0.id == dragged.id }),
+              let toIdx = items.firstIndex(where: { $0.id == item.id }),
+              fromIdx != toIdx else { return }
+        onMove(IndexSet(integer: fromIdx), toIdx > fromIdx ? toIdx + 1 : toIdx)
     }
 }
 
@@ -66,6 +86,7 @@ struct NewFileTabView: View {
     @ObservedObject var store: MenuConfigStore
     @State private var selectedID: UUID?
     @State private var showAdd = false
+    @State private var dragged: NewFileItem?
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -73,17 +94,22 @@ struct NewFileTabView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(store.newFiles) { item in
-                            ListRow(name: item.fileName, subtitle: "Template", isEnabled: item.isEnabled, isBuiltin: item.isBuiltin, isSelected: selectedID == item.id)
+                            ListRow(name: item.fileName, subtitle: "Template", isEnabled: item.isEnabled, isSelected: selectedID == item.id)
                                 .contentShape(Rectangle()).onTapGesture { selectedID = item.id }
+                                .onDrag { dragged = item; return NSItemProvider(object: item.id.uuidString as NSString) }
+                                .onDrop(of: [.text], delegate: DragDropDelegate(item: item, items: store.newFiles, dragged: $dragged, onMove: store.moveNewFiles))
                         }
                     }
                 }
                 HStack {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
+                    Button {
+                        if let id = selectedID, let item = store.newFiles.first(where: { $0.id == id }), !item.isBuiltin {
+                            store.deleteNewFile(item); selectedID = nil
+                        }
+                    } label: { Image(systemName: "trash") }
+                    .disabled(selectedID == nil || store.newFiles.first(where: { $0.id == selectedID })?.isBuiltin == true)
                     Spacer()
-                    if let id = selectedID, let item = store.newFiles.first(where: { $0.id == id }), !item.isBuiltin {
-                        Button { store.deleteNewFile(item); selectedID = nil } label: { Image(systemName: "trash") }
-                    }
                 }.padding(8).buttonStyle(.plain)
             }
             .frame(width: 260)
@@ -104,6 +130,7 @@ struct SendToTabView: View {
     @ObservedObject var store: MenuConfigStore
     @State private var selectedID: UUID?
     @State private var showAdd = false
+    @State private var dragged: SendToItem?
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -111,17 +138,22 @@ struct SendToTabView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(store.sendToItems) { item in
-                            ListRow(name: item.name, subtitle: item.targetPath, isEnabled: item.isEnabled, isBuiltin: item.isBuiltin, isSelected: selectedID == item.id)
+                            ListRow(name: item.name, subtitle: item.targetPath, isEnabled: item.isEnabled, isSelected: selectedID == item.id)
                                 .contentShape(Rectangle()).onTapGesture { selectedID = item.id }
+                                .onDrag { dragged = item; return NSItemProvider(object: item.id.uuidString as NSString) }
+                                .onDrop(of: [.text], delegate: DragDropDelegate(item: item, items: store.sendToItems, dragged: $dragged, onMove: store.moveSendTo))
                         }
                     }
                 }
                 HStack {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
+                    Button {
+                        if let id = selectedID, let item = store.sendToItems.first(where: { $0.id == id }), !item.isBuiltin {
+                            store.deleteSendTo(item); selectedID = nil
+                        }
+                    } label: { Image(systemName: "trash") }
+                    .disabled(selectedID == nil || store.sendToItems.first(where: { $0.id == selectedID })?.isBuiltin == true)
                     Spacer()
-                    if let id = selectedID, let item = store.sendToItems.first(where: { $0.id == id }), !item.isBuiltin {
-                        Button { store.deleteSendTo(item); selectedID = nil } label: { Image(systemName: "trash") }
-                    }
                 }.padding(8).buttonStyle(.plain)
             }
             .frame(width: 260)
@@ -142,6 +174,7 @@ struct FavoritesTabView: View {
     @ObservedObject var store: MenuConfigStore
     @State private var selectedID: UUID?
     @State private var showAdd = false
+    @State private var dragged: FavoriteItem?
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -149,17 +182,22 @@ struct FavoritesTabView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(store.favorites) { item in
-                            ListRow(name: item.name, subtitle: item.actionType.rawValue, isEnabled: item.isEnabled, isBuiltin: item.isBuiltin, isSelected: selectedID == item.id)
+                            ListRow(name: item.name, subtitle: item.actionType.rawValue, isEnabled: item.isEnabled, isSelected: selectedID == item.id)
                                 .contentShape(Rectangle()).onTapGesture { selectedID = item.id }
+                                .onDrag { dragged = item; return NSItemProvider(object: item.id.uuidString as NSString) }
+                                .onDrop(of: [.text], delegate: DragDropDelegate(item: item, items: store.favorites, dragged: $dragged, onMove: store.moveFavorites))
                         }
                     }
                 }
                 HStack {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
+                    Button {
+                        if let id = selectedID, let item = store.favorites.first(where: { $0.id == id }), !item.isBuiltin {
+                            store.deleteFavorite(item); selectedID = nil
+                        }
+                    } label: { Image(systemName: "trash") }
+                    .disabled(selectedID == nil || store.favorites.first(where: { $0.id == selectedID })?.isBuiltin == true)
                     Spacer()
-                    if let id = selectedID, let item = store.favorites.first(where: { $0.id == id }), !item.isBuiltin {
-                        Button { store.deleteFavorite(item); selectedID = nil } label: { Image(systemName: "trash") }
-                    }
                 }.padding(8).buttonStyle(.plain)
             }
             .frame(width: 260)
@@ -180,6 +218,7 @@ struct QuickActionTabView: View {
     @ObservedObject var store: MenuConfigStore
     @State private var selectedID: UUID?
     @State private var showAdd = false
+    @State private var dragged: ServiceItem?
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -187,17 +226,22 @@ struct QuickActionTabView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(store.quickActions) { item in
-                            ListRow(name: item.name, subtitle: item.fileTypeDisplay, isEnabled: item.isEnabled, isBuiltin: item.isBuiltin, isSelected: selectedID == item.id)
+                            ListRow(name: item.name, subtitle: item.fileTypeDisplay, isEnabled: item.isEnabled, isSelected: selectedID == item.id)
                                 .contentShape(Rectangle()).onTapGesture { selectedID = item.id }
+                                .onDrag { dragged = item; return NSItemProvider(object: item.id.uuidString as NSString) }
+                                .onDrop(of: [.text], delegate: DragDropDelegate(item: item, items: store.quickActions, dragged: $dragged, onMove: store.moveQuickActions))
                         }
                     }
                 }
                 HStack {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
+                    Button {
+                        if let id = selectedID, let item = store.quickActions.first(where: { $0.id == id }), !item.isBuiltin {
+                            store.deleteQuickAction(item); selectedID = nil
+                        }
+                    } label: { Image(systemName: "trash") }
+                    .disabled(selectedID == nil || store.quickActions.first(where: { $0.id == selectedID })?.isBuiltin == true)
                     Spacer()
-                    if let id = selectedID, let item = store.quickActions.first(where: { $0.id == id }), !item.isBuiltin {
-                        Button { store.deleteQuickAction(item); selectedID = nil } label: { Image(systemName: "trash") }
-                    }
                 }.padding(8).buttonStyle(.plain)
             }
             .frame(width: 260)
@@ -218,6 +262,7 @@ struct ContextTabView: View {
     @ObservedObject var store: MenuConfigStore
     @State private var selectedID: UUID?
     @State private var showAdd = false
+    @State private var dragged: ServiceItem?
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -225,17 +270,22 @@ struct ContextTabView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(store.contextItems) { item in
-                            ListRow(name: item.name, subtitle: item.fileTypes.isEmpty ? "All" : item.fileTypeDisplay, isEnabled: item.isEnabled, isBuiltin: false, isSelected: selectedID == item.id)
+                            ListRow(name: item.name, subtitle: item.fileTypes.isEmpty ? "All" : item.fileTypeDisplay, isEnabled: item.isEnabled, isSelected: selectedID == item.id)
                                 .contentShape(Rectangle()).onTapGesture { selectedID = item.id }
+                                .onDrag { dragged = item; return NSItemProvider(object: item.id.uuidString as NSString) }
+                                .onDrop(of: [.text], delegate: DragDropDelegate(item: item, items: store.contextItems, dragged: $dragged, onMove: store.moveContextItems))
                         }
                     }
                 }
                 HStack {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
+                    Button {
+                        if let id = selectedID, let item = store.contextItems.first(where: { $0.id == id }) {
+                            store.deleteContextItem(item); selectedID = nil
+                        }
+                    } label: { Image(systemName: "trash") }
+                    .disabled(selectedID == nil)
                     Spacer()
-                    if let id = selectedID, let item = store.contextItems.first(where: { $0.id == id }) {
-                        Button { store.deleteContextItem(item); selectedID = nil } label: { Image(systemName: "trash") }
-                    }
                 }.padding(8).buttonStyle(.plain)
             }
             .frame(width: 260)
